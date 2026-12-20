@@ -1,0 +1,1334 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ABDULLAH AI // Neural Interface</title>
+
+  <!-- Google Fonts: Orbitron (branding), Inter (UI/Chat), JetBrains Mono (code/HUD) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Orbitron:wght@500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            orbitron: ['Orbitron', 'sans-serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            space: {
+              950: '#050814',
+              900: '#0a1024',
+              850: '#0f1730',
+              800: '#152042',
+            },
+            cyber: {
+              cyan: '#00f0ff',
+              blue: '#3b82f6',
+              purple: '#a855f7',
+              red: '#ff3b5c',
+            },
+          },
+          boxShadow: {
+            cyan: '0 0 18px rgba(0, 240, 255, 0.35)',
+            'cyan-sm': '0 0 10px rgba(0, 240, 255, 0.25)',
+            panel: '0 8px 32px rgba(0, 0, 0, 0.55)',
+          },
+        },
+      },
+    };
+  </script>
+
+  <style>
+    /* =========================================
+       Base & Animated Deep Space Background
+       ========================================= */
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      height: 100%;
+      background-color: #050814;
+      color: #e2e8f0;
+      overflow: hidden;
+    }
+
+    /* Faint animated perspective grid */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background-image:
+        linear-gradient(to right, rgba(0, 240, 255, 0.045) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(0, 240, 255, 0.045) 1px, transparent 1px);
+      background-size: 44px 44px;
+      mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
+      -webkit-mask-image: radial-gradient(ellipse 80% 70% at 50% 45%, #000 35%, transparent 100%);
+      animation: gridDrift 28s linear infinite;
+    }
+
+    @keyframes gridDrift {
+      0% { transform: translateY(0); }
+      100% { transform: translateY(44px); }
+    }
+
+    /* Subtle nebula glow blobs */
+    .bg-nebula {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 15% 20%, rgba(0, 240, 255, 0.09), transparent 40%),
+        radial-gradient(circle at 85% 80%, rgba(168, 85, 247, 0.1), transparent 42%),
+        radial-gradient(circle at 50% 50%, rgba(59, 130, 246, 0.06), transparent 55%);
+    }
+
+    /* Starfield canvas */
+    #starfield {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Glassmorphism panels */
+    .glass-panel {
+      background: rgba(10, 16, 36, 0.72);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(0, 240, 255, 0.18);
+    }
+
+    .glass-strong {
+      background: rgba(8, 13, 30, 0.9);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(0, 240, 255, 0.28);
+    }
+
+    /* Custom sleek scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(5, 8, 20, 0.4);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(0, 240, 255, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(0, 240, 255, 0.5);
+    }
+
+    /* Glowing status dot pulse */
+    @keyframes statusPulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.55; transform: scale(0.92); }
+    }
+    .status-pulse {
+      animation: statusPulse 2s ease-in-out infinite;
+    }
+
+    /* Typing indicator wave */
+    @keyframes scanDot {
+      0%, 80%, 100% { transform: scale(0.65); opacity: 0.35; }
+      40% { transform: scale(1.1); opacity: 1; }
+    }
+    .typing-dot {
+      animation: scanDot 1.3s infinite ease-in-out both;
+    }
+    .typing-dot:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dot:nth-child(3) { animation-delay: 0.36s; }
+
+    /* Message fade-in */
+    @keyframes msgEnter {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .msg-enter {
+      animation: msgEnter 0.26s ease-out forwards;
+    }
+
+    /* Drag overlay */
+    #dropOverlay {
+      transition: opacity 0.18s ease;
+    }
+
+    /* Markdown rendering styles */
+    .md-content {
+      line-height: 1.65;
+      word-break: break-word;
+    }
+    .md-content p {
+      margin: 0.45rem 0;
+    }
+    .md-content p:first-child { margin-top: 0; }
+    .md-content p:last-child { margin-bottom: 0; }
+
+    .md-content h1, .md-content h2, .md-content h3, .md-content h4 {
+      font-family: 'Orbitron', 'Inter', sans-serif;
+      color: #e0f7ff;
+      letter-spacing: 0.03em;
+      margin: 0.9rem 0 0.4rem;
+      font-weight: 600;
+    }
+    .md-content h1 { font-size: 1.25rem; border-bottom: 1px solid rgba(0, 240, 255, 0.2); padding-bottom: 0.25rem; }
+    .md-content h2 { font-size: 1.12rem; color: #7ceeff; }
+    .md-content h3 { font-size: 1rem; color: #a5b4fc; }
+
+    .md-content ul, .md-content ol {
+      margin: 0.45rem 0 0.55rem 1.25rem;
+      padding: 0;
+    }
+    .md-content ul { list-style-type: disc; }
+    .md-content ol { list-style-type: decimal; }
+    .md-content li { margin: 0.22rem 0; }
+    .md-content li::marker { color: #00f0ff; }
+
+    .md-content strong { color: #f8fafc; font-weight: 600; }
+    .md-content em { color: #cbd5e1; font-style: italic; }
+
+    .md-content a {
+      color: #00f0ff;
+      text-decoration: underline;
+      text-underline-offset: 2px;
+    }
+
+    .md-content blockquote {
+      border-left: 3px solid #3b82f6;
+      background: rgba(59, 130, 246, 0.08);
+      padding: 0.45rem 0.8rem;
+      margin: 0.6rem 0;
+      border-radius: 0 0.5rem 0.5rem 0;
+      color: #cbd5e1;
+    }
+
+    .md-content code.inline-code {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.84em;
+      background: rgba(0, 240, 255, 0.1);
+      color: #7ef9ff;
+      border: 1px solid rgba(0, 240, 255, 0.2);
+      padding: 0.1rem 0.35rem;
+      border-radius: 0.35rem;
+    }
+
+    .code-block-wrap {
+      margin: 0.7rem 0;
+      border-radius: 0.75rem;
+      overflow: hidden;
+      border: 1px solid rgba(0, 240, 255, 0.22);
+      background: #040711;
+    }
+    .code-block-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0.4rem 0.75rem;
+      background: rgba(15, 23, 48, 0.9);
+      border-bottom: 1px solid rgba(0, 240, 255, 0.15);
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.72rem;
+      color: #94a3b8;
+    }
+    .code-block-wrap pre {
+      margin: 0;
+      padding: 0.8rem 0.9rem;
+      overflow-x: auto;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.82rem;
+      line-height: 1.55;
+      color: #e2e8f0;
+    }
+
+    /* Rotating HUD ring on welcome emblem */
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .spin-slow {
+      animation: spinSlow 24s linear infinite;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased selection:bg-cyber-cyan/30 selection:text-white">
+  <!-- Background Effects -->
+  <canvas id="starfield"></canvas>
+  <div class="bg-nebula"></div>
+  <div class="bg-grid"></div>
+
+  <!-- Main App Shell -->
+  <div class="relative z-10 flex flex-col h-[100dvh] w-full max-w-6xl mx-auto md:px-4 md:py-3">
+    <div class="flex flex-col flex-1 min-h-0 glass-panel md:rounded-2xl shadow-panel overflow-hidden">
+
+      <!-- Header -->
+      <header class="flex items-center justify-between gap-2 px-4 py-3 border-b border-cyber-cyan/20 bg-space-900/75 shrink-0">
+        <div class="flex items-center gap-3 min-w-0">
+          <!-- Glowing Logo Mark -->
+          <div class="relative w-10 h-10 rounded-xl bg-gradient-to-br from-cyber-cyan/20 via-cyber-blue/20 to-cyber-purple/25 border border-cyber-cyan/40 flex items-center justify-center shrink-0 shadow-cyan-sm">
+            <svg class="w-5 h-5 text-cyber-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+              <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" />
+              <circle cx="12" cy="12" r="3" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <h1 class="font-orbitron font-bold text-base sm:text-lg tracking-wider text-white truncate">
+                ABDULLAH <span class="text-cyber-cyan">AI</span>
+              </h1>
+              <!-- Status Indicator -->
+              <span id="statusBadge" class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider border border-amber-400/40 bg-amber-500/10 text-amber-300">
+                <span id="statusDot" class="w-1.5 h-1.5 rounded-full bg-amber-400 status-pulse"></span>
+                <span id="statusText">KEY REQUIRED</span>
+              </span>
+            </div>
+            <div class="flex items-center gap-2 mt-0.5">
+              <span class="text-[11px] font-mono text-cyber-cyan/80 bg-cyber-cyan/10 border border-cyber-cyan/20 px-1.5 py-0.2 rounded">
+                gemini-3.5-flash-lite
+              </span>
+              <span class="hidden sm:inline text-[11px] font-mono text-slate-400">
+                // Neural Link Ready
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Header Actions -->
+        <div class="flex items-center gap-2 shrink-0">
+          <button
+            id="openSettingsBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono uppercase tracking-wide border border-cyber-cyan/30 bg-cyber-cyan/10 text-cyber-cyan hover:bg-cyber-cyan/20 hover:shadow-cyan-sm transition active:scale-95"
+            title="Configure Gemini API Key"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+            </svg>
+            <span class="hidden sm:inline">API Key</span>
+          </button>
+
+          <button
+            id="clearChatBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-mono uppercase tracking-wide border border-slate-600/60 bg-space-850/80 text-slate-300 hover:border-cyber-purple/60 hover:text-white transition active:scale-95"
+            title="Clear Transmission (New Chat)"
+          >
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6h14z" />
+            </svg>
+            <span class="hidden md:inline">Clear Transmission</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Chat Area (with drag & drop zone) -->
+      <main id="chatDropZone" class="relative flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-5 space-y-5">
+        <!-- Drag & Drop Overlay -->
+        <div
+          id="dropOverlay"
+          class="hidden pointer-events-none fixed md:absolute inset-0 z-30 flex items-center justify-center bg-space-950/85 backdrop-blur-sm border-2 border-dashed border-cyber-cyan rounded-xl m-2"
+        >
+          <div class="text-center p-6">
+            <div class="w-16 h-16 mx-auto mb-3 rounded-2xl bg-cyber-cyan/15 border border-cyber-cyan/50 flex items-center justify-center shadow-cyan">
+              <svg class="w-8 h-8 text-cyber-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" y1="3" x2="12" y2="15" />
+              </svg>
+            </div>
+            <p class="font-orbitron text-cyber-cyan text-lg tracking-wider">DROP FILES TO UPLOAD</p>
+            <p class="font-mono text-xs text-slate-300 mt-1">Images (JPG, PNG, WebP, GIF) • Docs (PDF, TXT, MD, CSV, JSON)</p>
+          </div>
+        </div>
+
+        <!-- Welcome Screen -->
+        <section id="welcomeScreen" class="h-full min-h-[340px] flex flex-col items-center justify-center text-center px-3 py-8">
+          <div class="relative w-24 h-24 mb-6 flex items-center justify-center">
+            <svg class="absolute inset-0 w-full h-full spin-slow text-cyber-cyan/40" viewBox="0 0 100 100" fill="none">
+              <circle cx="50" cy="50" r="46" stroke="currentColor" stroke-width="1.2" stroke-dasharray="8 6" />
+              <circle cx="50" cy="50" r="36" stroke="#a855f7" stroke-opacity="0.45" stroke-width="1" stroke-dasharray="14 8" />
+            </svg>
+            <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-cyber-cyan/25 via-cyber-blue/25 to-cyber-purple/30 border border-cyber-cyan/60 flex items-center justify-center shadow-cyan">
+              <svg class="w-8 h-8 text-cyber-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" />
+                <circle cx="12" cy="12" r="3.2" fill="currentColor" />
+              </svg>
+            </div>
+          </div>
+
+          <h2 class="font-orbitron text-2xl sm:text-3xl font-bold tracking-wider text-white">
+            INITIALIZING <span class="text-cyber-cyan">ABDULLAH AI</span>
+          </h2>
+          <p class="mt-3 max-w-xl text-sm sm:text-base text-slate-300 leading-relaxed">
+            Your multimodal deep-space AI assistant powered by <span class="font-mono text-cyber-cyan">gemini-3.5-flash-lite</span>. Transmit text, analyze images, or inspect documents directly from your browser.
+          </p>
+
+          <!-- Quick Prompt Chips -->
+          <div class="mt-7 flex flex-wrap items-center justify-center gap-2.5 max-w-2xl">
+            <button
+              type="button"
+              data-prompt="Give me 3 creative sci-fi app ideas I can build with the Gemini API."
+              class="quick-prompt px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-space-850/85 border border-cyber-cyan/25 text-slate-200 hover:border-cyber-cyan hover:text-cyber-cyan hover:shadow-cyan-sm transition active:scale-95"
+            >
+              ⚡ 3 sci-fi Gemini app ideas
+            </button>
+            <button
+              type="button"
+              data-prompt="Write a sleek, modern Python script to summarize a CSV file and print key insights."
+              class="quick-prompt px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-space-850/85 border border-cyber-blue/30 text-slate-200 hover:border-cyber-blue hover:text-blue-300 transition active:scale-95"
+            >
+              💻 Python CSV analyzer script
+            </button>
+            <button
+              type="button"
+              data-prompt="Explain how black holes bend spacetime like I'm a curious explorer on a starship."
+              class="quick-prompt px-4 py-2.5 rounded-xl text-xs sm:text-sm font-medium bg-space-850/85 border border-cyber-purple/30 text-slate-200 hover:border-cyber-purple hover:text-purple-300 transition active:scale-95"
+            >
+              🌌 How black holes bend spacetime
+            </button>
+          </div>
+        </section>
+
+        <!-- Messages Container -->
+        <div id="messagesList" class="space-y-5 hidden"></div>
+      </main>
+
+      <!-- Composer / Input Area -->
+      <footer class="border-t border-cyber-cyan/20 bg-space-900/80 px-3 sm:px-5 py-3 shrink-0">
+        <!-- Attached Files Preview Bar -->
+        <div id="attachmentPreviewBar" class="hidden flex flex-wrap gap-2 mb-2.5"></div>
+
+        <!-- Hidden File Input -->
+        <input
+          id="fileInput"
+          type="file"
+          multiple
+          accept="image/jpeg,image/png,image/webp,image/gif,application/pdf,text/plain,text/markdown,text/csv,application/json,.md,.txt,.csv,.json,.pdf"
+          class="hidden"
+        />
+
+        <!-- Input Form -->
+        <form id="chatForm" class="flex items-end gap-2">
+          <!-- Attach Button -->
+          <button
+            id="attachBtn"
+            type="button"
+            class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0 border border-cyber-cyan/30 bg-space-850/90 text-cyber-cyan hover:bg-cyber-cyan/15 hover:shadow-cyan-sm transition active:scale-95"
+            title="Attach image or document"
+          >
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48" />
+            </svg>
+          </button>
+
+          <!-- Auto-resizing Textarea -->
+          <div class="relative flex-1 min-w-0">
+            <textarea
+              id="promptInput"
+              rows="1"
+              placeholder="Transmit a message to Abdullah AI... (Enter to send, Shift+Enter for new line)"
+              class="w-full resize-none rounded-xl bg-space-950/85 border border-cyber-cyan/25 focus:border-cyber-cyan focus:outline-none focus:ring-1 focus:ring-cyber-cyan/40 px-4 py-3 text-sm sm:text-[15px] text-slate-100 placeholder-slate-500 max-h-40 leading-relaxed transition"
+            ></textarea>
+          </div>
+
+          <!-- Send Button -->
+          <button
+            id="sendBtn"
+            type="submit"
+            class="h-11 px-4 sm:px-5 rounded-xl flex items-center justify-center gap-2 shrink-0 bg-gradient-to-r from-cyber-cyan to-cyber-blue text-space-950 font-orbitron font-bold text-xs tracking-wider shadow-cyan-sm hover:brightness-110 transition active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed"
+            title="Send Transmission"
+          >
+            <span class="hidden sm:inline">SEND</span>
+            <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+              <line x1="22" y1="2" x2="11" y2="13" />
+              <polygon points="22 2 15 22 11 13 2 9 22 2" />
+            </svg>
+          </button>
+        </form>
+
+        <div class="flex items-center justify-between mt-2 px-1 text-[10px] font-mono text-slate-500">
+          <span>Supports JPG, PNG, WebP, GIF, PDF, TXT, MD, CSV, JSON</span>
+          <span class="hidden sm:inline">ABDULLAH AI // CLIENT-SIDE HUD</span>
+        </div>
+      </footer>
+    </div>
+  </div>
+
+  <!-- API Key Settings Modal -->
+  <div
+    id="settingsModal"
+    class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-space-950/80 backdrop-blur-sm"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="settingsModalTitle"
+  >
+    <div class="w-full max-w-md glass-strong rounded-2xl shadow-panel overflow-hidden msg-enter">
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between px-5 py-4 border-b border-cyber-cyan/20">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-lg bg-cyber-cyan/15 border border-cyber-cyan/40 flex items-center justify-center">
+            <svg class="w-4 h-4 text-cyber-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 1 1-7.778 7.778 5.5 5.5 0 0 1 7.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4" />
+            </svg>
+          </div>
+          <h3 id="settingsModalTitle" class="font-orbitron text-sm font-bold tracking-wider text-white">
+            API KEY CONFIGURATION
+          </h3>
+        </div>
+        <button
+          id="closeSettingsBtn"
+          type="button"
+          class="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition"
+          aria-label="Close settings"
+        >
+          <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Modal Body -->
+      <div class="p-5 space-y-4">
+        <div>
+          <label for="apiKeyInput" class="block text-xs font-mono uppercase tracking-wider text-cyber-cyan mb-2">
+            Google Gemini API Key
+          </label>
+          <div class="relative flex items-center">
+            <input
+              id="apiKeyInput"
+              type="password"
+              placeholder="AIzaSy..."
+              autocomplete="off"
+              class="w-full rounded-xl bg-space-950 border border-cyber-cyan/30 focus:border-cyber-cyan focus:outline-none focus:ring-1 focus:ring-cyber-cyan/50 pl-3.5 pr-11 py-2.5 font-mono text-sm text-white placeholder-slate-600"
+            />
+            <button
+              id="toggleKeyVisibilityBtn"
+              type="button"
+              class="absolute right-2.5 p-1.5 rounded-lg text-slate-400 hover:text-cyber-cyan transition"
+              title="Show or hide API key"
+            >
+              <svg id="eyeIcon" class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                <circle cx="12" cy="12" r="3" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="rounded-xl bg-cyber-blue/10 border border-cyber-blue/25 p-3 text-xs text-slate-300 leading-relaxed">
+          <span class="font-mono text-cyber-cyan font-semibold">LOCAL STORAGE ONLY:</span>
+          Your API key is saved strictly inside your browser's <code class="inline-code">localStorage</code> and is sent only to Google's Gemini API endpoint when you transmit a message. It is never stored on any external server.
+        </div>
+
+        <div id="keyModalFeedback" class="hidden text-xs font-mono px-3 py-2 rounded-lg"></div>
+
+        <!-- Modal Buttons -->
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button
+            id="removeKeyBtn"
+            type="button"
+            class="px-3.5 py-2 rounded-xl text-xs font-mono uppercase tracking-wide border border-cyber-red/40 bg-cyber-red/10 text-red-300 hover:bg-cyber-red/20 transition active:scale-95"
+          >
+            Remove Key
+          </button>
+          <button
+            id="saveKeyBtn"
+            type="button"
+            class="px-5 py-2 rounded-xl text-xs font-orbitron font-bold uppercase tracking-wider bg-gradient-to-r from-cyber-cyan to-cyber-blue text-space-950 shadow-cyan-sm hover:brightness-110 transition active:scale-95"
+          >
+            Save Key
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Application Script -->
+  <script>
+    (() => {
+      // =========================================
+      // Constants & State
+      // =========================================
+      const STORAGE_KEY = 'abdullah_ai_gemini_api_key';
+      const MODEL_NAME = 'gemini-3.5-flash-lite';
+      const API_BASE = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL_NAME}:generateContent`;
+
+      const SYSTEM_INSTRUCTION =
+        'You are Abdullah AI, a helpful, intelligent, and slightly sci-fi themed multimodal AI assistant. ' +
+        'Be concise, accurate, and clear. Format responses cleanly with Markdown when helpful.';
+
+      const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif'];
+      const ALLOWED_PDF_TYPES = ['application/pdf'];
+      const TEXT_EXTENSIONS = ['txt', 'md', 'csv', 'json'];
+
+      let conversationHistory = []; // Array of { role: "user" | "model", parts: [...] }
+      let pendingAttachments = [];  // Array of { id, name, mimeType, kind: 'image'|'pdf'|'text', data, previewUrl?, sizeLabel }
+      let isGenerating = false;
+
+      // =========================================
+      // DOM Elements
+      // =========================================
+      const statusBadge = document.getElementById('statusBadge');
+      const statusDot = document.getElementById('statusDot');
+      const statusText = document.getElementById('statusText');
+
+      const openSettingsBtn = document.getElementById('openSettingsBtn');
+      const closeSettingsBtn = document.getElementById('closeSettingsBtn');
+      const settingsModal = document.getElementById('settingsModal');
+      const apiKeyInput = document.getElementById('apiKeyInput');
+      const toggleKeyVisibilityBtn = document.getElementById('toggleKeyVisibilityBtn');
+      const saveKeyBtn = document.getElementById('saveKeyBtn');
+      const removeKeyBtn = document.getElementById('removeKeyBtn');
+      const keyModalFeedback = document.getElementById('keyModalFeedback');
+
+      const clearChatBtn = document.getElementById('clearChatBtn');
+      const chatDropZone = document.getElementById('chatDropZone');
+      const dropOverlay = document.getElementById('dropOverlay');
+      const welcomeScreen = document.getElementById('welcomeScreen');
+      const messagesList = document.getElementById('messagesList');
+
+      const chatForm = document.getElementById('chatForm');
+      const promptInput = document.getElementById('promptInput');
+      const sendBtn = document.getElementById('sendBtn');
+      const attachBtn = document.getElementById('attachBtn');
+      const fileInput = document.getElementById('fileInput');
+      const attachmentPreviewBar = document.getElementById('attachmentPreviewBar');
+
+      // =========================================
+      // Starfield Background Canvas
+      // =========================================
+      function initStarfield() {
+        const canvas = document.getElementById('starfield');
+        const ctx = canvas.getContext('2d');
+        let stars = [];
+        let width = 0;
+        let height = 0;
+
+        function resize() {
+          width = canvas.width = window.innerWidth;
+          height = canvas.height = window.innerHeight;
+          const count = Math.min(110, Math.floor((width * height) / 14000));
+          stars = Array.from({ length: count }, () => ({
+            x: Math.random() * width,
+            y: Math.random() * height,
+            r: Math.random() * 1.4 + 0.3,
+            a: Math.random() * 0.65 + 0.15,
+            s: Math.random() * 0.18 + 0.04,
+            c: Math.random() > 0.7 ? '0,240,255' : Math.random() > 0.5 ? '168,85,247' : '226,232,240',
+          }));
+        }
+
+        function draw() {
+          ctx.clearRect(0, 0, width, height);
+          for (const star of stars) {
+            star.y -= star.s;
+            if (star.y < -2) {
+              star.y = height + 2;
+              star.x = Math.random() * width;
+            }
+            ctx.beginPath();
+            ctx.arc(star.x, star.y, star.r, 0, Math.PI * 2);
+            ctx.fillStyle = `rgba(${star.c},${star.a})`;
+            ctx.fill();
+          }
+          requestAnimationFrame(draw);
+        }
+
+        resize();
+        window.addEventListener('resize', resize);
+        requestAnimationFrame(draw);
+      }
+
+      // =========================================
+      // API Key Management
+      // =========================================
+      function getApiKey() {
+        try {
+          return (localStorage.getItem(STORAGE_KEY) || '').trim();
+        } catch {
+          return '';
+        }
+      }
+
+      function updateStatusUI() {
+        const hasKey = Boolean(getApiKey());
+        if (hasKey) {
+          statusBadge.className =
+            'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider border border-emerald-400/40 bg-emerald-500/10 text-emerald-300';
+          statusDot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-400 status-pulse';
+          statusText.textContent = 'ONLINE';
+        } else {
+          statusBadge.className =
+            'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full text-[10px] font-mono uppercase tracking-wider border border-amber-400/40 bg-amber-500/10 text-amber-300';
+          statusDot.className = 'w-1.5 h-1.5 rounded-full bg-amber-400 status-pulse';
+          statusText.textContent = 'KEY REQUIRED';
+        }
+      }
+
+      function showModalFeedback(message, type = 'info') {
+        keyModalFeedback.textContent = message;
+        keyModalFeedback.classList.remove('hidden', 'bg-emerald-500/15', 'text-emerald-300', 'border-emerald-400/30', 'bg-red-500/15', 'text-red-300', 'border-red-400/30', 'bg-cyber-cyan/15', 'text-cyber-cyan', 'border-cyber-cyan/30');
+        keyModalFeedback.classList.add('border');
+        if (type === 'success') {
+          keyModalFeedback.classList.add('bg-emerald-500/15', 'text-emerald-300', 'border-emerald-400/30');
+        } else if (type === 'error') {
+          keyModalFeedback.classList.add('bg-red-500/15', 'text-red-300', 'border-red-400/30');
+        } else {
+          keyModalFeedback.classList.add('bg-cyber-cyan/15', 'text-cyber-cyan', 'border-cyber-cyan/30');
+        }
+      }
+
+      function openSettingsModal(notice = '') {
+        apiKeyInput.value = getApiKey();
+        apiKeyInput.type = 'password';
+        if (notice) {
+          showModalFeedback(notice, 'info');
+        } else {
+          keyModalFeedback.classList.add('hidden');
+        }
+        settingsModal.classList.remove('hidden');
+        setTimeout(() => apiKeyInput.focus(), 50);
+      }
+
+      function closeSettingsModal() {
+        settingsModal.classList.add('hidden');
+      }
+
+      openSettingsBtn.addEventListener('click', () => openSettingsModal());
+      closeSettingsBtn.addEventListener('click', closeSettingsModal);
+      settingsModal.addEventListener('click', (e) => {
+        if (e.target === settingsModal) closeSettingsModal();
+      });
+
+      toggleKeyVisibilityBtn.addEventListener('click', () => {
+        apiKeyInput.type = apiKeyInput.type === 'password' ? 'text' : 'password';
+      });
+
+      saveKeyBtn.addEventListener('click', () => {
+        const key = apiKeyInput.value.trim();
+        if (!key) {
+          showModalFeedback('Please paste a valid Gemini API key.', 'error');
+          return;
+        }
+        try {
+          localStorage.setItem(STORAGE_KEY, key);
+          updateStatusUI();
+          showModalFeedback('API key saved to localStorage. System ONLINE.', 'success');
+          setTimeout(closeSettingsModal, 700);
+        } catch (err) {
+          showModalFeedback('Could not save key: ' + err.message, 'error');
+        }
+      });
+
+      removeKeyBtn.addEventListener('click', () => {
+        try {
+          localStorage.removeItem(STORAGE_KEY);
+          apiKeyInput.value = '';
+          updateStatusUI();
+          showModalFeedback('API key removed from localStorage.', 'info');
+        } catch (err) {
+          showModalFeedback('Could not remove key: ' + err.message, 'error');
+        }
+      });
+
+      // =========================================
+      // Utility Helpers
+      // =========================================
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function formatBytes(bytes) {
+        if (bytes < 1024) return `${bytes} B`;
+        if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+        return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
+      }
+
+      function scrollToBottom() {
+        chatDropZone.scrollTop = chatDropZone.scrollHeight;
+      }
+
+      function copyToClipboard(text, btn) {
+        const fallback = () => {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand('copy'); } catch {}
+          document.body.removeChild(ta);
+        };
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(text).catch(fallback);
+        } else {
+          fallback();
+        }
+
+        const original = btn.textContent;
+        btn.textContent = 'COPIED';
+        btn.classList.add('text-emerald-300');
+        setTimeout(() => {
+          btn.textContent = original;
+          btn.classList.remove('text-emerald-300');
+        }, 1600);
+      }
+
+      // =========================================
+      // Lightweight Markdown Renderer
+      // =========================================
+      function renderMarkdown(rawText) {
+        const codeBlocks = [];
+        // Extract fenced code blocks first so inner markdown isn't altered
+        let text = String(rawText || '').replace(/```([a-zA-Z0-9_+-]*)\n([\s\S]*?)```/g, (_, lang, code) => {
+          const id = codeBlocks.length;
+          codeBlocks.push({ lang: lang || 'code', code: code.replace(/\n$/, '') });
+          return `@@CODE_BLOCK_${id}@@`;
+        });
+
+        // Escape remaining HTML
+        text = escapeHtml(text);
+
+        // Inline code
+        text = text.replace(/`([^`\n]+)`/g, '<code class="inline-code">$1</code>');
+
+        // Headings
+        text = text.replace(/^####\s+(.+)$/gm, '<h4>$1</h4>');
+        text = text.replace(/^###\s+(.+)$/gm, '<h3>$1</h3>');
+        text = text.replace(/^##\s+(.+)$/gm, '<h2>$1</h2>');
+        text = text.replace(/^#\s+(.+)$/gm, '<h1>$1</h1>');
+
+        // Blockquotes
+        text = text.replace(/^&gt;\s?(.+)$/gm, '<blockquote>$1</blockquote>');
+
+        // Bold & italic
+        text = text.replace(/\*\*\*([^*\n]+)\*\*\*/g, '<strong><em>$1</em></strong>');
+        text = text.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>');
+        text = text.replace(/(?<!\*)\*([^*\n]+)\*(?!\*)/g, '<em>$1</em>');
+
+        // Links [label](https://...)
+        text = text.replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+
+        // Process paragraphs & lists line by line
+        const lines = text.split('\n');
+        const out = [];
+        let inUl = false;
+        let inOl = false;
+
+        const closeLists = () => {
+          if (inUl) { out.push('</ul>'); inUl = false; }
+          if (inOl) { out.push('</ol>'); inOl = false; }
+        };
+
+        for (const line of lines) {
+          const trimmed = line.trim();
+          const ulMatch = trimmed.match(/^[-*•]\s+(.+)$/);
+          const olMatch = trimmed.match(/^\d+\.\s+(.+)$/);
+
+          if (ulMatch) {
+            if (inOl) { out.push('</ol>'); inOl = false; }
+            if (!inUl) { out.push('<ul>'); inUl = true; }
+            out.push(`<li>${ulMatch[1]}</li>`);
+          } else if (olMatch) {
+            if (inUl) { out.push('</ul>'); inUl = false; }
+            if (!inOl) { out.push('<ol>'); inOl = true; }
+            out.push(`<li>${olMatch[1]}</li>`);
+          } else {
+            closeLists();
+            if (!trimmed) {
+              continue;
+            }
+            if (/^<(h[1-4]|blockquote)/.test(trimmed) || /^@@CODE_BLOCK_\d+@@$/.test(trimmed)) {
+              out.push(trimmed);
+            } else {
+              out.push(`<p>${line}</p>`);
+            }
+          }
+        }
+        closeLists();
+
+        let html = out.join('\n');
+
+        // Restore fenced code blocks with copy button
+        html = html.replace(/@@CODE_BLOCK_(\d+)@@/g, (_, idx) => {
+          const block = codeBlocks[Number(idx)];
+          const safeCode = escapeHtml(block.code);
+          const safeLang = escapeHtml(block.lang);
+          const encoded = encodeURIComponent(block.code);
+          return `
+            <div class="code-block-wrap">
+              <div class="code-block-header">
+                <span>${safeLang.toUpperCase()}</span>
+                <button type="button" class="copy-code-btn px-2 py-0.5 rounded border border-cyber-cyan/25 bg-cyber-cyan/10 text-cyber-cyan hover:bg-cyber-cyan/20 transition" data-code="${encoded}">COPY</button>
+              </div>
+              <pre><code>${safeCode}</code></pre>
+            </div>
+          `;
+        });
+
+        return html;
+      }
+
+      // Delegate Copy Code button clicks
+      messagesList.addEventListener('click', (e) => {
+        const btn = e.target.closest('.copy-code-btn');
+        if (!btn) return;
+        const decoded = decodeURIComponent(btn.getAttribute('data-code') || '');
+        copyToClipboard(decoded, btn);
+      });
+
+      // =========================================
+      // File Attachment Handling
+      // =========================================
+      function readFileAsBase64(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => {
+            const result = String(reader.result || '');
+            const base64 = result.includes(',') ? result.split(',')[1] : result;
+            resolve(base64);
+          };
+          reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function readFileAsText(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result || ''));
+          reader.onerror = () => reject(new Error(`Failed to read ${file.name}`));
+          reader.readAsText(file);
+        });
+      }
+
+      async function handleFiles(fileList) {
+        const files = Array.from(fileList || []);
+        if (!files.length) return;
+
+        for (const file of files) {
+          const ext = (file.name.split('.').pop() || '').toLowerCase();
+          const mime = file.type || '';
+
+          try {
+            if (ALLOWED_IMAGE_TYPES.includes(mime)) {
+              const base64 = await readFileAsBase64(file);
+              const previewUrl = `data:${mime};base64,${base64}`;
+              pendingAttachments.push({
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                name: file.name,
+                mimeType: mime,
+                kind: 'image',
+                data: base64,
+                previewUrl,
+                sizeLabel: formatBytes(file.size),
+              });
+            } else if (ALLOWED_PDF_TYPES.includes(mime) || ext === 'pdf') {
+              const base64 = await readFileAsBase64(file);
+              pendingAttachments.push({
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                name: file.name,
+                mimeType: 'application/pdf',
+                kind: 'pdf',
+                data: base64,
+                sizeLabel: formatBytes(file.size),
+              });
+            } else if (TEXT_EXTENSIONS.includes(ext) || mime.startsWith('text/') || mime === 'application/json') {
+              const textContent = await readFileAsText(file);
+              pendingAttachments.push({
+                id: `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                name: file.name,
+                mimeType: mime || 'text/plain',
+                kind: 'text',
+                data: textContent,
+                sizeLabel: formatBytes(file.size),
+              });
+            } else {
+              appendErrorMessage(`Unsupported file type: "${file.name}". Please attach JPG, PNG, WebP, GIF, PDF, TXT, MD, CSV, or JSON.`);
+            }
+          } catch (err) {
+            appendErrorMessage(err.message || `Could not attach ${file.name}.`);
+          }
+        }
+        renderAttachmentPreviews();
+      }
+
+      function renderAttachmentPreviews() {
+        if (!pendingAttachments.length) {
+          attachmentPreviewBar.innerHTML = '';
+          attachmentPreviewBar.classList.add('hidden');
+          return;
+        }
+        attachmentPreviewBar.classList.remove('hidden');
+        attachmentPreviewBar.innerHTML = pendingAttachments
+          .map((att) => {
+            const thumb =
+              att.kind === 'image'
+                ? `<img src="${att.previewUrl}" alt="${escapeHtml(att.name)}" class="w-8 h-8 rounded-lg object-cover border border-cyber-cyan/30 shrink-0" />`
+                : `<div class="w-8 h-8 rounded-lg bg-cyber-purple/20 border border-cyber-purple/40 flex items-center justify-center shrink-0 font-mono text-[10px] font-bold text-purple-200">${att.kind === 'pdf' ? 'PDF' : 'DOC'}</div>`;
+            return `
+              <div class="inline-flex items-center gap-2 pl-1.5 pr-2 py-1 rounded-xl bg-space-850 border border-cyber-cyan/30 text-xs max-w-[230px]">
+                ${thumb}
+                <div class="min-w-0">
+                  <div class="truncate text-slate-200 font-medium">${escapeHtml(att.name)}</div>
+                  <div class="text-[10px] font-mono text-slate-400">${escapeHtml(att.sizeLabel)}</div>
+                </div>
+                <button type="button" data-remove-id="${att.id}" class="ml-1 text-slate-400 hover:text-cyber-red transition p-0.5" title="Remove file">
+                  <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
+                    <line x1="18" y1="6" x2="6" y2="18" /><line x1="6" y1="6" x2="18" y2="18" />
+                  </svg>
+                </button>
+              </div>
+            `;
+          })
+          .join('');
+      }
+
+      attachmentPreviewBar.addEventListener('click', (e) => {
+        const btn = e.target.closest('[data-remove-id]');
+        if (!btn) return;
+        const id = btn.getAttribute('data-remove-id');
+        pendingAttachments = pendingAttachments.filter((a) => a.id !== id);
+        renderAttachmentPreviews();
+      });
+
+      attachBtn.addEventListener('click', () => fileInput.click());
+      fileInput.addEventListener('change', (e) => {
+        handleFiles(e.target.files);
+        fileInput.value = '';
+      });
+
+      // Drag and drop over chat area
+      let dragCounter = 0;
+      chatDropZone.addEventListener('dragenter', (e) => {
+        e.preventDefault();
+        dragCounter++;
+        dropOverlay.classList.remove('hidden');
+      });
+      chatDropZone.addEventListener('dragover', (e) => {
+        e.preventDefault();
+      });
+      chatDropZone.addEventListener('dragleave', (e) => {
+        e.preventDefault();
+        dragCounter--;
+        if (dragCounter <= 0) {
+          dragCounter = 0;
+          dropOverlay.classList.add('hidden');
+        }
+      });
+      chatDropZone.addEventListener('drop', (e) => {
+        e.preventDefault();
+        dragCounter = 0;
+        dropOverlay.classList.add('hidden');
+        if (e.dataTransfer && e.dataTransfer.files) {
+          handleFiles(e.dataTransfer.files);
+        }
+      });
+
+      // =========================================
+      // Message Rendering
+      // =========================================
+      function showChatView() {
+        welcomeScreen.classList.add('hidden');
+        messagesList.classList.remove('hidden');
+      }
+
+      function appendUserMessage(text, attachments) {
+        showChatView();
+        const wrap = document.createElement('div');
+        wrap.className = 'flex justify-end msg-enter';
+
+        let attHtml = '';
+        if (attachments.length) {
+          attHtml = `<div class="flex flex-wrap gap-2 mb-2">${attachments
+            .map((att) => {
+              if (att.kind === 'image') {
+                return `<img src="${att.previewUrl}" alt="${escapeHtml(att.name)}" class="max-h-44 max-w-[220px] rounded-xl object-cover border border-cyber-cyan/40 shadow-sm" />`;
+              }
+              return `
+                <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl bg-space-950/75 border border-cyber-cyan/35 text-xs font-mono text-cyber-cyan">
+                  <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                    <polyline points="14 2 14 8 20 8" />
+                  </svg>
+                  <span class="truncate max-w-[180px]">${escapeHtml(att.name)}</span>
+                </div>
+              `;
+            })
+            .join('')}</div>`;
+        }
+
+        const textHtml = text
+          ? `<div class="whitespace-pre-wrap text-sm sm:text-[15px] leading-relaxed text-white">${escapeHtml(text)}</div>`
+          : '';
+
+        wrap.innerHTML = `
+          <div class="max-w-[85%] sm:max-w-[75%] rounded-2xl rounded-tr-sm px-4 py-3 bg-gradient-to-br from-cyber-blue/30 via-cyber-blue/20 to-cyber-cyan/15 border border-cyber-cyan/35 shadow-cyan-sm">
+            ${attHtml}
+            ${textHtml}
+          </div>
+        `;
+        messagesList.appendChild(wrap);
+        scrollToBottom();
+      }
+
+      function appendModelMessage(markdownText) {
+        showChatView();
+        const wrap = document.createElement('div');
+        wrap.className = 'flex items-start gap-3 msg-enter';
+        wrap.innerHTML = `
+          <div class="w-8 h-8 rounded-xl bg-space-850 border border-cyber-cyan/40 flex items-center justify-center shrink-0 mt-0.5 shadow-cyan-sm">
+            <svg class="w-4 h-4 text-cyber-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" />
+              <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="max-w-[86%] sm:max-w-[80%] min-w-0 rounded-2xl rounded-tl-sm px-4 py-3 bg-space-850/80 border border-cyber-cyan/20 text-slate-200 text-sm sm:text-[15px]">
+            <div class="flex items-center gap-2 mb-1.5 text-[10px] font-mono uppercase tracking-wider text-cyber-cyan/80">
+              <span>ABDULLAH AI</span>
+              <span class="text-slate-500">// ${MODEL_NAME}</span>
+            </div>
+            <div class="md-content">${renderMarkdown(markdownText)}</div>
+          </div>
+        `;
+        messagesList.appendChild(wrap);
+        scrollToBottom();
+      }
+
+      function appendTypingIndicator() {
+        showChatView();
+        const el = document.createElement('div');
+        el.id = 'typingIndicator';
+        el.className = 'flex items-start gap-3 msg-enter';
+        el.innerHTML = `
+          <div class="w-8 h-8 rounded-xl bg-space-850 border border-cyber-cyan/40 flex items-center justify-center shrink-0 mt-0.5">
+            <svg class="w-4 h-4 text-cyber-cyan" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L20 7V17L12 22L4 17V7L12 2Z" />
+              <circle cx="12" cy="12" r="2.6" fill="currentColor" />
+            </svg>
+          </div>
+          <div class="rounded-2xl rounded-tl-sm px-4 py-3 bg-space-850/80 border border-cyber-cyan/20 inline-flex items-center gap-2.5">
+            <span class="font-mono text-xs text-cyber-cyan/80">PROCESSING</span>
+            <div class="flex items-center gap-1.5">
+              <span class="w-1.5 h-1.5 rounded-full bg-cyber-cyan typing-dot"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-cyber-blue typing-dot"></span>
+              <span class="w-1.5 h-1.5 rounded-full bg-cyber-purple typing-dot"></span>
+            </div>
+          </div>
+        `;
+        messagesList.appendChild(el);
+        scrollToBottom();
+      }
+
+      function removeTypingIndicator() {
+        const el = document.getElementById('typingIndicator');
+        if (el) el.remove();
+      }
+
+      function appendErrorMessage(message) {
+        showChatView();
+        const wrap = document.createElement('div');
+        wrap.className = 'flex justify-center msg-enter';
+        wrap.innerHTML = `
+          <div class="max-w-xl w-full rounded-xl px-4 py-3 bg-cyber-red/10 border border-cyber-red/40 text-red-200 text-xs sm:text-sm font-mono flex items-start gap-2.5">
+            <svg class="w-4 h-4 text-cyber-red shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="8" x2="12" y2="12" />
+              <line x1="12" y1="16" x2="12.01" y2="16" />
+            </svg>
+            <div class="break-words"><strong class="text-red-300">TRANSMISSION ERROR:</strong> ${escapeHtml(message)}</div>
+          </div>
+        `;
+        messagesList.appendChild(wrap);
+        scrollToBottom();
+      }
+
+      // =========================================
+      // Gemini API Request
+      // =========================================
+      function buildUserParts(text, attachments) {
+        const parts = [];
+
+        if (text) {
+          parts.push({ text });
+        }
+
+        for (const att of attachments) {
+          if (att.kind === 'image' || att.kind === 'pdf') {
+            parts.push({
+              inlineData: {
+                mimeType: att.mimeType,
+                data: att.data,
+              },
+            });
+          } else if (att.kind === 'text') {
+            parts.push({
+              text: `\n\n[Attached File: ${att.name}]\n\`\`\`\n${att.data}\n\`\`\``,
+            });
+          }
+        }
+
+        return parts;
+      }
+
+      async function sendTransmission(rawText) {
+        if (isGenerating) return;
+
+        const apiKey = getApiKey();
+        if (!apiKey) {
+          openSettingsModal('API Key required before sending a transmission.');
+          return;
+        }
+
+        const text = rawText.trim();
+        const attachmentsToSend = [...pendingAttachments];
+        if (!text && !attachmentsToSend.length) return;
+
+        // Clear input & previews
+        promptInput.value = '';
+        autoResizeTextarea();
+        pendingAttachments = [];
+        renderAttachmentPreviews();
+
+        // Render user message
+        appendUserMessage(text, attachmentsToSend);
+
+        // Append user entry to conversationHistory
+        const userParts = buildUserParts(text, attachmentsToSend);
+        conversationHistory.push({ role: 'user', parts: userParts });
+
+        // Lock UI & show indicator
+        isGenerating = true;
+        sendBtn.disabled = true;
+        appendTypingIndicator();
+
+        try {
+          const response = await fetch(`${API_BASE}?key=${encodeURIComponent(apiKey)}`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              systemInstruction: {
+                parts: [{ text: SYSTEM_INSTRUCTION }],
+              },
+              contents: conversationHistory,
+            }),
+          });
+
+          const data = await response.json().catch(() => ({}));
+          removeTypingIndicator();
+
+          if (!response.ok) {
+            // Remove the failed user turn so history stays clean and valid
+            conversationHistory.pop();
+            const errMsg = data?.error?.message || `HTTP ${response.status} ${response.statusText}`;
+            appendErrorMessage(errMsg);
+            return;
+          }
+
+          const modelParts = data?.candidates?.[0]?.content?.parts || [];
+          const replyText = modelParts.map((p) => p.text || '').join('\n').trim();
+
+          if (!replyText) {
+            conversationHistory.pop();
+            const finishReason = data?.candidates?.[0]?.finishReason;
+            appendErrorMessage(
+              finishReason
+                ? `No response text returned (finishReason: ${finishReason}).`
+                : 'Received an empty response from the model.'
+            );
+            return;
+          }
+
+          conversationHistory.push({ role: 'model', parts: [{ text: replyText }] });
+          appendModelMessage(replyText);
+        } catch (err) {
+          removeTypingIndicator();
+          conversationHistory.pop();
+          appendErrorMessage(err?.message || 'Network error while contacting Gemini API.');
+        } finally {
+          isGenerating = false;
+          sendBtn.disabled = false;
+          promptInput.focus();
+        }
+      }
+
+      // =========================================
+      // Input & Control Events
+      // =========================================
+      function autoResizeTextarea() {
+        promptInput.style.height = 'auto';
+        promptInput.style.height = `${Math.min(promptInput.scrollHeight, 160)}px`;
+      }
+
+      promptInput.addEventListener('input', autoResizeTextarea);
+
+      promptInput.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          chatForm.requestSubmit();
+        }
+      });
+
+      chatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        sendTransmission(promptInput.value);
+      });
+
+      // Quick prompt chips
+      document.querySelectorAll('.quick-prompt').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          const prompt = chip.getAttribute('data-prompt') || '';
+          if (!getApiKey()) {
+            promptInput.value = prompt;
+            autoResizeTextarea();
+            openSettingsModal('Enter your Gemini API key to run this quick prompt.');
+            return;
+          }
+          sendTransmission(prompt);
+        });
+      });
+
+      // Clear Transmission (New Chat)
+      clearChatBtn.addEventListener('click', () => {
+        conversationHistory = [];
+        pendingAttachments = [];
+        renderAttachmentPreviews();
+        messagesList.innerHTML = '';
+        messagesList.classList.add('hidden');
+        welcomeScreen.classList.remove('hidden');
+        promptInput.value = '';
+        autoResizeTextarea();
+        promptInput.focus();
+      });
+
+      // Initialize
+      initStarfield();
+      updateStatusUI();
+    })();
+  </script>
+</body>
+</html>
